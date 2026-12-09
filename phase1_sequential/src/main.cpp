@@ -2,6 +2,7 @@
 #include <vector>
 #include <cmath>
 #include <random>
+#include <cstdlib>
 
 using namespace std;
 
@@ -65,9 +66,9 @@ void updatePositions(vector<Body>& bodies) {
     }
 }
 
-int main() {
-    int NUM_BODIES = 10000;
-    int NUM_STEPS = 10;
+int main(int argc, char** argv) {
+    int NUM_BODIES = argc > 1 ? atoi(argv[1]) : 10000;
+    int NUM_STEPS = argc > 2 ? atoi(argv[2]) : 10;
 
     vector<Body> bodies(NUM_BODIES);
     initBodies(bodies);

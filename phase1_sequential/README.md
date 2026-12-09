@@ -7,27 +7,38 @@
 ---
 
 ## 📖 Overview
-This sub-project implements the core logic for simulating gravitational interactions between $N$ bodies in a 3D environment. It serves as the **Baseline** to verify mathematical accuracy before applying high-performance optimizations.
+This sub-project implements the core logic for simulating gravitational interactions between $N$ bodies in a 3D
+environment. It is the **baseline** that the parallel versions are checked and timed against.
 
 ## 🛠 Technical Details
-* **Algorithm:** Implements Newton's Law of Universal Gravitation with $O(N^2)$ time complexity.
-* **Optimization:** Used Newton's 3rd Law to reduce force calculations by 50% for sequential execution.
-* **Accuracy:** Features a `SOFTENING` constant to handle close-range interactions and prevent singularities.
+* **Algorithm:** direct summation of Newton's law of gravitation, $O(N^2)$: every body sums the pull of all
+  $N - 1$ others, so one step computes $N(N-1)$ pair interactions.
+* **Integration:** velocities are updated from the forces, then positions from the new velocities (Euler).
+* **Accuracy:** a `SOFTENING` constant keeps close encounters from dividing by zero.
+
+> **Correction (Dec 2026):** an earlier version of this README said the code used Newton's third law to halve the
+> work and that 10,000 bodies took about 5.0 s. Both were wrong: the loop computes every pair, and the screenshot
+> of that run shows 2.772 s.
 
 ## 📊 Benchmark
-* **Dataset:** 10,000 bodies.
-* **Execution Time:** ~5.0 seconds.
-* **Performance:** Limited to a single CPU core execution.
+| Machine | N | Steps | Time |
+| :--- | :--- | :--- | :--- |
+| Laptop (first run) | 10,000 | 10 | 2.772 s |
+| 4-core Xeon VM, Dec 2026 | 10,000 | 10 | 2.841 s |
+| 4-core Xeon VM, Dec 2026 | 100,000 | 1 | 35.288 s |
 
-> **Benchmark Proof for Phase 1:**
+> **Benchmark proof:**
 > <div align="center">
->   <img src="docs/benchmark_p1_1.png" alt="Benchmark Phase 1" />
+>   <img src="docs/benchmark_p1_vm.png" alt="Phase 1 benchmark on a 4-core Xeon VM, Dec 2026" />
+>   <br><sub>Re-run, December 2026</sub><br><br>
+>   <img src="docs/benchmark_p1_1.png" alt="Phase 1 benchmark, first run on a laptop" />
+>   <br><sub>First run, laptop</sub>
 > </div>
 
 ## 🚀 How to Build & Run
 ```bash
 # From this directory
-mkdir build && cd build
-cmake ..
-make
-./nbody_sim
+mkdir -p build && cd build
+g++ -O3 ../src/main.cpp -o nbody_seq
+time ./nbody_seq 10000 10      # N bodies, steps (defaults: 10000, 10)
+```

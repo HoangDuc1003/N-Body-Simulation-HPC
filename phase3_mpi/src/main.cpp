@@ -42,7 +42,7 @@ int main(int argc, char** argv) {
     vector<Body> all_bodies(TOTAL_BODIES);
 
     if (world_rank == 0) {
-        cout << "Starting distributed N-Body simulation on " << world_size << " nodes..." << endl;
+        cout << "Starting distributed N-Body simulation on " << world_size << " MPI processes..." << endl;
         initBodies(all_bodies);
     }
 

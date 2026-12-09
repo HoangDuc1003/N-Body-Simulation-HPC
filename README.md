@@ -2,103 +2,127 @@
 
 <div align="center">
 
-![C++](https://img.shields.io/badge/C++-17%2F20-00599C?style=for-the-badge&logo=c%2B%2B&logoColor=white)
+![C++](https://img.shields.io/badge/C++-17-00599C?style=for-the-badge&logo=c%2B%2B&logoColor=white)
 ![OpenMP](https://img.shields.io/badge/Compute-OpenMP-FF9900?style=for-the-badge)
-![MPI](https://img.shields.io/badge/Network-MPI-008000?style=for-the-badge)
-![CUDA](https://img.shields.io/badge/Hardware-CUDA_GPU-76B900?style=for-the-badge&logo=nvidia&logoColor=white) <br>
+![MPI](https://img.shields.io/badge/Distributed-MPI-008000?style=for-the-badge)
+![CUDA](https://img.shields.io/badge/GPU-CUDA-76B900?style=for-the-badge&logo=nvidia&logoColor=white) <br>
 ![CMake](https://img.shields.io/badge/Build-CMake-064F8C?style=for-the-badge&logo=cmake&logoColor=white)
 ![Linux](https://img.shields.io/badge/OS-Ubuntu-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)
 
 </div>
 
-## 📖 Executive Summary
+## ⚠️ Correction (December 2026): my earlier numbers were wrong
 
-This project is a high-performance physics engine designed to simulate the gravitational interactions of $N$ celestial bodies in a 3D space. 
+I measured several results in this repository incorrectly and reported them as fact. They are withdrawn:
 
-Rather than a single monolithic script, this repository is architected as an **evolutionary study in High-Performance Computing (HPC)**. It systematically addresses the computational $O(N^2)$ bottleneck of the N-Body problem by scaling from a single-threaded baseline up to a distributed network cluster and GPU-accelerated environment.
+| Earlier claim | What actually happened |
+| :--- | :--- |
+| CUDA: **1,000,000 bodies in 0.055 s** | No GPU kernel ran. The program printed `Total GPU time: 0 seconds`; 0.055 s was only the program starting and exiting. The old code checked no CUDA error, and its force formula overflowed `float`. Details in [Phase 4](./phase4_cuda). |
+| MPI ran on a **4-node cluster** | It was `mpirun -np 4` on one laptop: 4 processes on one machine, no network. |
+| Sequential: **~5.0 s**, OpenMP **8.06×** faster | The sequential screenshot shows 2.772 s, so OpenMP (0.620 s) was **4.5×** faster on that laptop. |
+| Phase 1 uses Newton's third law to halve the work | The code computes every pair; the claim was removed. |
+
+The CPU versions were re-measured in December 2026 (below, with screenshots). The CUDA code was rewritten to check
+every error and verify its result; no GPU time is reported until it has been measured with it.
 
 ---
 
-## 🏗️ Architectural Evolution (The 4 Phases)
+## 📖 Summary
 
-The simulation is strictly versioned into four distinct architectural phases, demonstrating progressive mastery over systems engineering, memory management, and parallel computing.
+This project simulates the gravitational interaction of $N$ bodies in 3D by direct summation, $O(N^2)$: one step
+computes $N(N-1)$ pair interactions. The same solver is written four times, from a sequential baseline to OpenMP,
+MPI and CUDA, to study how each kind of parallelism behaves.
+
+---
+
+## 🏗️ The 4 Phases
 
 ### 📍 [Phase 1: Sequential Baseline](./phase1_sequential)
-* **Focus:** Algorithmic correctness and mathematical foundation.
-* **Core Tech:** C++17, Newton's Law of Universal Gravitation, Euler Integration.
-* **Achievement:** Established a mathematically stable baseline using a `SOFTENING` constant to prevent division-by-zero singularities during close-body encounters. Applied Newton's 3rd Law to halve the computational load for the sequential run.
+* C++17, Newton's law of gravitation, Euler integration, `SOFTENING` constant against division by zero.
 
 ### ⚡ [Phase 2: Shared-Memory Parallelization](./phase2_openmp)
-* **Focus:** Multi-core CPU utilization and thread synchronization.
-* **Core Tech:** OpenMP, Lock-free Data Structures, Cache Optimization.
-* **Achievement:** Restructured the memory access pattern to eliminate Data Race conditions without the severe overhead of mutex locks. Achieved a significant linear speedup on a single machine utilizing dynamic thread scheduling.
+* OpenMP `parallel for` with dynamic scheduling. Each thread writes only its own bodies' velocities, so there is no
+  data race and no lock or atomic.
+* About **4× faster on 4 cores** at $N = 100,000$; runs $N = 1,000,000$ ($10^{12}$ interactions per step).
 
 ### 🌐 [Phase 3: Distributed-Memory Compute](./phase3_mpi)
-* **Focus:** Horizontal scaling, network topology, and Amdahl's Law.
-* **Core Tech:** MPI (Message Passing Interface), Cluster Computing.
-* **Achievement:** Successfully partitioned the universe domain across a 4-node cluster. Demonstrated and documented the "Network Latency Bottleneck", showing how communication overhead (`MPI_Allgather`) outweighs compute benefits for small datasets ($N=10,000$).
+* MPI: the bodies are split between ranks, and `MPI_Allgather` shares positions after every step.
+* Tested as 4 processes on one laptop. At $N = 10,000$ it is slower than OpenMP because of process startup and
+  copying positions between processes every step.
 
-### 🚀 [Phase 4: Hardware Acceleration](./phase4_cuda)
-* **Focus:** SIMT execution and Host-to-Device memory bandwidth limits.
-* **Core Tech:** NVIDIA CUDA C++, GPU VRAM Management.
-* **Achievement:** Offloaded massive floating-point operations to the GPU cores. Successfully simulated **1,000,000 bodies in 0.055 seconds**, demonstrating the astronomical throughput capabilities of GPU hardware over traditional CPU architecture.
-
----
-
-## 📈 Observability & Performance Metrics
-
-Performance is strictly benchmarked at each phase to track the architectural trade-offs between computation and communication.
-
-### Global Benchmark Matrix
-
-| Architecture | Compute Domain | Dataset Size (N) | Real Time | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| **Phase 1 (Sequential)** | Single Core CPU | 10,000 | 2.772s | ✅ Completed |
-| **Phase 2 (OpenMP)** | Multi-Core CPU | 10,000 | 0.620s | ✅ Completed |
-| **Phase 3 (MPI)** | 4-Node Cluster | 10,000 | 1.531s | ✅ Completed |
-| **Phase 4 (CUDA)** | GPU Cores | **1,000,000** | **0.055s** | ✅ Completed |
-
-*Analytical Note: Phase 3 executes slower than Phase 2 on the 10,000 body dataset due to network communication overhead across distributed memory nodes. Phase 4 processes 100x the data volume in a fraction of the time by leveraging VRAM locality and thousands of parallel CUDA threads.*
+### 🚀 [Phase 4: CUDA](./phase4_cuda)
+* One GPU thread per body, `rsqrtf`. The rewritten version checks every CUDA call, splits the work into launches
+  that the Windows/WSL watchdog allows, and compares its result with a double-precision CPU sum (`PASS`/`FAIL`).
+* **GPU result: not yet measured.**
 
 ---
 
-## ⚙️ Build Instructions & Global Configuration
+## 📈 Benchmarks
 
-This repository uses a global `CMakeLists.txt` to manage all sub-projects efficiently, allowing you to compile all phases simultaneously.
+### Re-measured, December 2026 (Intel Xeon @ 2.30 GHz, 4 cores, g++ 13.3 `-O3`)
+
+| Version | N | Steps | Threads | Time (`real`) | Speedup |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Phase 1 (Sequential) | 10,000 | 10 | 1 | 2.841 s | — |
+| Phase 2 (OpenMP) | 10,000 | 10 | 4 | 0.705 s | 4.0× vs sequential |
+| Phase 1 (Sequential) | 100,000 | 1 | 1 | 35.288 s | — |
+| Phase 2 (OpenMP) | 100,000 | 1 | 1 | 35.510 s | 1.00× |
+| Phase 2 (OpenMP) | 100,000 | 1 | 4 | 8.875 s | **4.00×** vs 1 thread |
+| Phase 2 (OpenMP) | 1,000,000 | 1 | 4 | 859.396 s (14 min 19 s) | — |
+
+Ten times more bodies took 97× longer, as $O(N^2)$ predicts. Over 5 repeated runs at $N = 100,000$ the
+4-thread median was 8.38 s against 34.05 s on 1 thread (about 4×). Screenshots are in each phase's README.
+
+### First runs on a laptop (N = 10,000, 10 steps)
+
+| Version | Run as | Time (`real`) |
+| :--- | :--- | :--- |
+| Phase 1 (Sequential) | 1 core | 2.772 s |
+| Phase 2 (OpenMP) | all cores | 0.620 s |
+| Phase 3 (MPI) | `mpirun -np 4`, same laptop | 1.531 s |
+| Phase 4 (CUDA) | — | ~~0.055 s~~ withdrawn, see the correction above |
+
+---
+
+## ⚙️ Build
+
+Each phase builds on its own (there is no top-level `CMakeLists.txt`).
 
 ### Prerequisites
 * **Compiler:** GCC 9.0+ or Clang 10.0+
-* **Build System:** CMake 3.18+
-* **Libraries/Drivers:** OpenMP, OpenMPI, NVIDIA CUDA Toolkit
+* **Libraries/Drivers:** OpenMP, OpenMPI, NVIDIA CUDA Toolkit (Phase 4)
 
-### 📂 Project Structure
+### Project Structure
 ```text
-Distributed-N-Body-Simulation/
+n-body-simulation-hpc/
 ├── phase1_sequential/      # Baseline single-threaded implementation
-├── phase2_openmp/          # Multi-threaded OpenMP optimization
-├── phase3_mpi/             # Network distributed MPI implementation
-├── phase4_cuda/            # GPU accelerated CUDA kernel
-├── CMakeLists.txt          # Global build configuration
-└── README.md               # Executive overview
+├── phase2_openmp/          # Multi-threaded OpenMP version
+├── phase3_mpi/             # Distributed-memory MPI version
+├── phase4_cuda/            # CUDA version (error-checked, self-verifying)
+└── README.md
 ```
+
 ### Quick Start
 ```bash
-# 1. Clone the repository
-git clone [https://github.com/HoangDuc1003/Distributed-N-Body-Simulation.git](https://github.com/HoangDuc1003/Distributed-N-Body-Simulation.git)
-cd Distributed-N-Body-Simulation
+git clone https://github.com/HoangDuc1003/n-body-simulation-hpc.git
+cd n-body-simulation-hpc
 
-# 2. Generate build files
-mkdir build && cd build
+# Phase 1 and 2: N bodies and steps come from the command line (defaults: 10000 10)
+g++ -O3 phase1_sequential/src/main.cpp -o nbody_seq
+g++ -O3 -fopenmp phase2_openmp/src/main.cpp -o nbody_omp
+time ./nbody_seq 10000 10
+time OMP_NUM_THREADS=4 ./nbody_omp 100000 1
 
-# 3. Configure CMake with Release flag for maximum optimization
-cmake -DCMAKE_BUILD_TYPE=Release ..
+# Phase 3
+mpicxx -O3 phase3_mpi/src/main.cpp -o nbody_mpi && time mpirun -np 4 ./nbody_mpi
 
-# 4. Compile all phases utilizing all available CPU cores
-make -j$(nproc)
+# Phase 4 (needs an NVIDIA GPU; report the time only if it prints PASS)
+nvcc -O3 -use_fast_math -arch=native phase4_cuda/src/main.cu -o nbody_cuda && ./nbody_cuda 1000000 3
 ```
+
 ## 📧 Contact
 
 - **Developer**: Hoang Duc
 - **Specialization**: Backend Architecture, Systems Engineering, & High-Performance Computing
 - **Email**: hhprolay@gmail.com
-- **Project Link**: https://github.com/HoangDuc1003/N-Body-Simulation-HPC
+- **Project Link**: https://github.com/HoangDuc1003/n-body-simulation-hpc
