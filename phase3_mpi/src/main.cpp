@@ -2,6 +2,8 @@
 #include <vector>
 #include <cmath>
 #include <random>
+#include <cstdlib>
+#include <iomanip>
 #include <mpi.h>
 
 using namespace std;
@@ -35,10 +37,25 @@ int main(int argc, char** argv) {
     MPI_Comm_size(MPI_COMM_WORLD, &world_size);
     MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
 
-    const int TOTAL_BODIES = 10000;
-    const int NUM_STEPS = 10;
-    const int local_N = TOTAL_BODIES / world_size;
-    
+    // Usage: mpirun -np P <exe> [TOTAL_BODIES] [NUM_STEPS]
+    const int TOTAL_BODIES = argc > 1 ? atoi(argv[1]) : 10000;
+    const int NUM_STEPS = argc > 2 ? atoi(argv[2]) : 10;
+    if (TOTAL_BODIES < world_size || NUM_STEPS < 1) {
+        if (world_rank == 0) cerr << "Usage: mpirun -np P " << argv[0] << " [TOTAL_BODIES>=P] [NUM_STEPS>=1]" << endl;
+        MPI_Finalize();
+        return 1;
+    }
+    // Split bodies across ranks; the first (TOTAL_BODIES % world_size) ranks take one extra
+    vector<int> counts(world_size), displs(world_size);
+    for (int r = 0, pos = 0; r < world_size; ++r) {
+        int n = TOTAL_BODIES / world_size + (r < TOTAL_BODIES % world_size ? 1 : 0);
+        counts[r] = n * sizeof(Body);
+        displs[r] = pos * sizeof(Body);
+        pos += n;
+    }
+    const int local_N = counts[world_rank] / sizeof(Body);
+    const int offset = displs[world_rank] / sizeof(Body);
+
     vector<Body> all_bodies(TOTAL_BODIES);
 
     if (world_rank == 0) {
@@ -52,8 +69,6 @@ int main(int argc, char** argv) {
     double start_time = MPI_Wtime();
 
     for (int step = 0; step < NUM_STEPS; ++step) {
-        int offset = world_rank * local_N;
-
         // 1. Calculate forces ONLY for assigned bodies
         for (int i = offset; i < offset + local_N; ++i) {
             double fx = 0.0, fy = 0.0, fz = 0.0;
@@ -87,9 +102,9 @@ int main(int argc, char** argv) {
         }
 
         // 3. Network Sync: Gather updated bodies from all nodes
-        MPI_Allgather(
+        MPI_Allgatherv(
             MPI_IN_PLACE, 0, MPI_DATATYPE_NULL,
-            all_bodies.data(), local_N * sizeof(Body), MPI_BYTE,
+            all_bodies.data(), counts.data(), displs.data(), MPI_BYTE,
             MPI_COMM_WORLD
         );
     }
@@ -98,6 +113,9 @@ int main(int argc, char** argv) {
 
     if (world_rank == 0) {
         cout << "Simulation completed. Total time: " << (end_time - start_time) << " seconds." << endl;
+        double checksum = 0.0;
+        for (const auto& b : all_bodies) checksum += fabs(b.vx) + fabs(b.vy) + fabs(b.vz);
+        cout << setprecision(17) << "Checksum (sum |v|): " << checksum << endl;
     }
 
     MPI_Finalize();

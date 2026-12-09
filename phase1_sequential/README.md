@@ -11,12 +11,12 @@ This sub-project implements the core logic for simulating gravitational interact
 
 ## 🛠 Technical Details
 * **Algorithm:** Implements Newton's Law of Universal Gravitation with $O(N^2)$ time complexity.
-* **Optimization:** Used Newton's 3rd Law to reduce force calculations by 50% for sequential execution.
+* **Loop order:** Every pair is computed in both directions (no Newton's-3rd-law halving), so the summation order matches phases 2 and 3 and the results are bit-identical.
 * **Accuracy:** Features a `SOFTENING` constant to handle close-range interactions and prevent singularities.
 
 ## 📊 Benchmark
-* **Dataset:** 10,000 bodies.
-* **Execution Time:** ~5.0 seconds.
+* **Dataset:** 10,000 bodies, 10 steps.
+* **Execution Time:** 2.772 s (WSL2 Ubuntu, screenshot below); 3.217 s median of 5 runs on an i5-11400H laptop on battery ([screenshot](../docs/benchmarks/openmp_n1e4.png)).
 * **Performance:** Limited to a single CPU core execution.
 
 > **Benchmark Proof for Phase 1:**
@@ -28,6 +28,7 @@ This sub-project implements the core logic for simulating gravitational interact
 ```bash
 # From this directory
 mkdir build && cd build
-cmake ..
+cmake -DCMAKE_BUILD_TYPE=Release ..
 make
-./nbody_sim
+./nbody_sim              # default: 10000 bodies, 10 steps
+./nbody_sim 20000 5      # [NUM_BODIES] [NUM_STEPS]

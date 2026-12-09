@@ -2,6 +2,9 @@
 #include <vector>
 #include <cmath>
 #include <random>
+#include <chrono>
+#include <cstdlib>
+#include <iomanip>
 
 using namespace std;
 
@@ -65,20 +68,34 @@ void updatePositions(vector<Body>& bodies) {
     }
 }
 
-int main() {
-    int NUM_BODIES = 10000;
-    int NUM_STEPS = 10;
+int main(int argc, char** argv) {
+    // Usage: <exe> [NUM_BODIES] [NUM_STEPS]
+    int NUM_BODIES = argc > 1 ? atoi(argv[1]) : 10000;
+    int NUM_STEPS = argc > 2 ? atoi(argv[2]) : 10;
+    if (NUM_BODIES < 2 || NUM_STEPS < 1) {
+        cerr << "Usage: " << argv[0] << " [NUM_BODIES>=2] [NUM_STEPS>=1]" << endl;
+        return 1;
+    }
 
     vector<Body> bodies(NUM_BODIES);
     initBodies(bodies);
 
     cout << "Starting simulation of " << NUM_BODIES << " bodies for " << NUM_STEPS << " steps..." << endl;
 
+    auto start_time = chrono::steady_clock::now();
+
     for (int step = 0; step < NUM_STEPS; ++step) {
         calculateForces(bodies);
         updatePositions(bodies);
     }
 
+    chrono::duration<double> elapsed = chrono::steady_clock::now() - start_time;
+
     cout << "Simulation completed" << endl;
+    cout << "Time to run: " << elapsed.count() << " second" << endl;
+    // Same input + same per-body summation order => identical checksum in every phase/thread count
+    double checksum = 0.0;
+    for (const auto& b : bodies) checksum += fabs(b.vx) + fabs(b.vy) + fabs(b.vz);
+    cout << setprecision(17) << "Checksum (sum |v|): " << checksum << endl;
     return 0;
 }

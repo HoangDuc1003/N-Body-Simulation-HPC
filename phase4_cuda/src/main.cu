@@ -34,15 +34,16 @@ __global__ void calculateForces(Body* bodies, int N) {
         float invDist = rsqrtf(distSqr); 
         float invDist3 = invDist * invDist * invDist;
         
-        float F = G * my_body.mass * other_body.mass * invDist3;
-        fx += F * dx;
-        fy += F * dy;
-        fz += F * dz;
+        // Acceleration form: G*m_i*m_j overflows float (masses up to 1e30)
+        float a = G * other_body.mass * invDist3;
+        fx += a * dx;
+        fy += a * dy;
+        fz += a * dz;
     }
 
-    bodies[i].vx += (fx / my_body.mass) * dt;
-    bodies[i].vy += (fy / my_body.mass) * dt;
-    bodies[i].vz += (fz / my_body.mass) * dt;
+    bodies[i].vx += fx * dt;
+    bodies[i].vy += fy * dt;
+    bodies[i].vz += fz * dt;
 }
 
 __global__ void updatePositions(Body* bodies, int N) {
@@ -103,6 +104,12 @@ int main() {
     }
 
     cudaEventRecord(stop);
+
+    cudaError_t err = cudaGetLastError();
+    if (err != cudaSuccess) {
+        cerr << "CUDA error: " << cudaGetErrorString(err) << endl;
+        return 1;
+    }
     cudaEventSynchronize(stop);
     float milliseconds = 0;
     cudaEventElapsedTime(&milliseconds, start, stop);

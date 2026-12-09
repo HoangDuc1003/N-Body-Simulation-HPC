@@ -2,6 +2,8 @@
 #include <vector>
 #include <cmath>
 #include <random>
+#include <cstdlib>
+#include <iomanip>
 #include <omp.h>//Initial libraries OPENMP to calculate 
 
 using namespace std;
@@ -69,14 +71,20 @@ void updatePositions(vector<Body>& bodies) {
     }
 }
 
-int main() {
-    int NUM_BODIES = 10000;
-    int NUM_STEPS = 10;
+int main(int argc, char** argv) {
+    // Usage: <exe> [NUM_BODIES] [NUM_STEPS]
+    int NUM_BODIES = argc > 1 ? atoi(argv[1]) : 10000;
+    int NUM_STEPS = argc > 2 ? atoi(argv[2]) : 10;
+    if (NUM_BODIES < 2 || NUM_STEPS < 1) {
+        cerr << "Usage: " << argv[0] << " [NUM_BODIES>=2] [NUM_STEPS>=1]" << endl;
+        return 1;
+    }
 
     vector<Body> bodies(NUM_BODIES);
     initBodies(bodies);
 
-    cout << "Starting simulation of " << NUM_BODIES << " bodies for " << NUM_STEPS << " steps..." << endl;
+    cout << "Starting simulation of " << NUM_BODIES << " bodies for " << NUM_STEPS << " steps on "
+         << omp_get_max_threads() << " threads..." << endl;
 
     double start_time = omp_get_wtime();
 
@@ -89,5 +97,9 @@ int main() {
 
     cout << "Simulation completed" << endl;
     cout << "Time to run: "<<(end_time-start_time)<<" second"<<endl;
+    // Same input + same per-body summation order => identical checksum in every phase/thread count
+    double checksum = 0.0;
+    for (const auto& b : bodies) checksum += fabs(b.vx) + fabs(b.vy) + fabs(b.vz);
+    cout << setprecision(17) << "Checksum (sum |v|): " << checksum << endl;
     return 0;
 }
