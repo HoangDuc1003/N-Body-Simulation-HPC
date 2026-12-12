@@ -1,16 +1,11 @@
 cmake_minimum_required(VERSION 3.10)
-project(NBodySim)
-
-find_package(OpenMP REQUIRED)
-
+project(nbody_sim_2 LANGUAGES CXX)
 add_executable(nbody_sim_2 src/main.cpp)
-
-target_compile_options(nbody_sim_2 PRIVATE -O3)
+target_compile_features(nbody_sim_2 PRIVATE cxx_std_17)
+if(MSVC)
+    target_compile_options(nbody_sim_2 PRIVATE /fp:precise)
+else()
+    target_compile_options(nbody_sim_2 PRIVATE -ffp-contract=off)
+endif()
+find_package(OpenMP REQUIRED COMPONENTS CXX)
 target_link_libraries(nbody_sim_2 PRIVATE OpenMP::OpenMP_CXX)
-
-
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED True)
-
-
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3")

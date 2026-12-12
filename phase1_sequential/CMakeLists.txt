@@ -1,12 +1,9 @@
 cmake_minimum_required(VERSION 3.10)
-project(NBodySim)
-
-
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED True)
-
-
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3")
-
-
+project(nbody_sim LANGUAGES CXX)
 add_executable(nbody_sim src/main.cpp)
+target_compile_features(nbody_sim PRIVATE cxx_std_17)
+if(MSVC)
+    target_compile_options(nbody_sim PRIVATE /fp:precise)
+else()
+    target_compile_options(nbody_sim PRIVATE -ffp-contract=off)
+endif()

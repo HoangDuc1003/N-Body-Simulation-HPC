@@ -7,7 +7,7 @@ echo "========================================"
 mkdir -p build
 cd build
 rm -f nbody_mpi
-cmake ..
+cmake -DCMAKE_BUILD_TYPE=Release ..
 make
 
 if [ $? -eq 0 ]; then

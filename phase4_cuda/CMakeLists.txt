@@ -7,4 +7,5 @@ set(CMAKE_CUDA_STANDARD 17)
 
 add_executable(nbody_cuda src/main.cu)
 
-target_compile_options(nbody_cuda PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:-O3 -use_fast_math>)
+set_target_properties(nbody_cuda PROPERTIES CUDA_STANDARD_REQUIRED YES)
+target_compile_options(nbody_cuda PRIVATE --fmad=false)

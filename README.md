@@ -1,128 +1,127 @@
-# 🌌 High-Performance N-Body Simulation Engine
+# N-Body Simulation HPC
 
-<div align="center">
+One 3D gravitational solver, four execution models. The benchmark measures how long
+each implementation takes to advance **the same FP64 state** by a fixed number of
+steps. The primary GPU speedup includes host-to-device and device-to-host copies.
 
-![C++](https://img.shields.io/badge/C++-17%2F20-00599C?style=for-the-badge&logo=c%2B%2B&logoColor=white)
-![OpenMP](https://img.shields.io/badge/Compute-OpenMP-FF9900?style=for-the-badge)
-![MPI](https://img.shields.io/badge/Network-MPI-008000?style=for-the-badge)
-![CUDA](https://img.shields.io/badge/Hardware-CUDA_GPU-76B900?style=for-the-badge&logo=nvidia&logoColor=white) <br>
-![CMake](https://img.shields.io/badge/Build-CMake-064F8C?style=for-the-badge&logo=cmake&logoColor=white)
-![Linux](https://img.shields.io/badge/OS-Ubuntu-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)
+**Results status** · The four-way benchmark still needs a run on a CUDA machine.
+The historical 0.055 s CUDA result is invalid. The earlier 4.11× OpenMP result and
+archived screenshots used a different workload. Neither is a baseline for this version.
 
-</div>
+## What changes between phases?
 
-## 📖 Executive Summary
+| Phase | Parallel work | Timed region |
+| --- | --- | --- |
+| [Sequential](phase1_sequential/) | Single CPU thread | All simulation steps |
+| [OpenMP](phase2_openmp/) | Static partition across CPU threads | Team creation, steps and barriers |
+| [MPI](phase3_mpi/) | Contiguous partitions across ranks, replicated state | Slowest rank, including every Allgatherv |
+| [CUDA](phase4_cuda/) | One thread per target, 256 threads per block | Input copy, both kernels per step, synchronization and output copy |
 
-This project simulates the gravitational interactions of $N$ bodies in 3D space with direct summation, which costs $O(N^2)$ per step.
+All phases call [the same C++ functions](common/nbody.hpp) for initialization,
+acceleration and position updates. The direct solver evaluates every directed
+pair except self-interactions, in ascending source index order. Each step updates
+all velocities before moving any bodies (symplectic Euler).
 
-The same solver is written four times, each phase in its own folder: a sequential baseline, a shared-memory OpenMP version, a distributed-memory MPI version and a CUDA version. Phases 1 to 3 compute bit-identical results (see [Correctness](#-correctness)), so their timings can be compared directly.
+- FP64 throughout, including masses, force accumulation and integration. No fast math.
+- Seed 42, MT19937. Each position component is (u − 2³¹)/2 and mass is (u + 1) × 2⁶⁷,
+  using four successive unsigned 32-bit draws per body. Initial velocity is zero.
+- G = 6.67430 × 10⁻¹¹, time step = 0.01, squared-distance softening = 10⁻⁹.
+- O(N²) work per step and O(N) state per process. MPI exchanges O(N) state per rank per step.
 
----
+## Windows quick start
 
-## 🏗️ Architectural Evolution (The 4 Phases)
+Use **x64 Developer PowerShell for Visual Studio 2022** with Desktop development
+with C++, Python 3.9+ and the py launcher, CMake 3.24+, a compatible NVIDIA GPU,
+driver and CUDA Toolkit with Visual Studio integration, and the MS-MPI SDK and runtime.
+Run from the repository root. Use fresh build directories when switching toolchains.
 
-### 📍 [Phase 1: Sequential Baseline](./phase1_sequential)
-* **Focus:** Algorithmic correctness and mathematical foundation.
-* **Core Tech:** C++17, Newton's Law of Universal Gravitation, semi-implicit Euler integration.
-* **Details:** A `SOFTENING` term keeps the force finite when two bodies get very close. Every pair is computed in both directions (no Newton's-3rd-law halving), so the loop order is the same as in the parallel phases.
-
-### ⚡ [Phase 2: Shared-Memory Parallelization](./phase2_openmp)
-* **Focus:** Multi-core CPU utilization.
-* **Core Tech:** OpenMP `parallel for` with `schedule(dynamic)`.
-* **Details:** Each thread owns a set of bodies and writes only their velocities, while positions are read-only during the force loop. That removes data races without locks or atomics.
-
-### 🌐 [Phase 3: Distributed-Memory Compute](./phase3_mpi)
-* **Focus:** Domain decomposition and communication cost.
-* **Core Tech:** MPI.
-* **Details:** Each rank owns a contiguous block of bodies; when $N$ is not divisible by the number of ranks, the first ranks take one extra body. After every step the blocks are exchanged with `MPI_Allgatherv`, so each rank holds all positions for the next step.
-
-### 🚀 [Phase 4: Hardware Acceleration](./phase4_cuda)
-* **Focus:** SIMT execution, one CUDA thread per body.
-* **Core Tech:** NVIDIA CUDA C++.
-* **Status: not benchmarked yet.** The earlier run reported `Total GPU time: 0 seconds` ([screenshot](./phase4_cuda/docs/benchmark_p4_1.png)), which means the kernels never ran, so its 0.055 s was not a real result. The kernel also overflowed `float` (`G * m_i * m_j` reaches ~1e49 with masses up to 1e30). Both are fixed: the kernel now accumulates accelerations (`G * m_j / r^3`) and the program checks for CUDA errors. A new timing is still needed on a machine with the CUDA Toolkit.
-
----
-
-## 📈 Performance Metrics
-
-All numbers below are the **median of 5 runs**, measured with [`bench/bench.sh`](./bench/bench.sh) on an Intel Core i5-11400H laptop (6 cores / 12 threads, Windows 11, GCC 16.1 from MSYS2, MS-MPI 10.1, **on battery**, with other apps open). The screenshots in [`docs/benchmarks`](./docs/benchmarks) show every run.
-
-### $N = 10^4$, 10 steps ([screenshot](./docs/benchmarks/openmp_n1e4.png), [MPI screenshot](./docs/benchmarks/mpi_n1e4.png))
-
-| Version | Workers | Time | Speedup vs sequential |
-| :--- | :--- | :--- | :--- |
-| Phase 1 sequential | 1 | 3.217 s | 1.00x |
-| Phase 2 OpenMP | 1 thread | 3.514 s | 0.92x |
-| Phase 2 OpenMP | 4 threads | 1.255 s | 2.56x |
-| Phase 2 OpenMP | 12 threads | 0.783 s | 4.11x |
-| Phase 3 MPI (one machine) | 1 process | 3.430 s | 0.94x |
-| Phase 3 MPI (one machine) | 4 processes | 1.520 s | 2.12x |
-| Phase 3 MPI (one machine) | 6 processes | 1.198 s | 2.69x |
-
-### OpenMP strong scaling, $N = 10^5$, 1 step ([screenshot](./docs/benchmarks/openmp_n1e5.png))
-
-@LARGE_TABLE@
-
-*Notes:* On one machine MPI is slower than OpenMP with the same number of workers, because every rank copies all bodies with `MPI_Allgatherv` after every step, while OpenMP threads share memory. The MPI runs above use processes on one laptop, not a multi-node cluster.
-
----
-
-## ✅ Correctness
-
-Every program prints `Checksum (sum |v|)`, the sum of the absolute velocity components after the last step. Velocities depend only on the computed forces, and each body sums its forces in the same order in every version, so the checksum must be **bit-identical** for any thread or process count:
-
-| Run ($N = 10^4$, 10 steps) | Checksum |
-| :--- | :--- |
-| Phase 1 sequential, Phase 2 with 1/2/4/6/12 threads | `0.0024512652968685092` |
-| Phase 3 with 1/2/4/6 processes | `245166501.62281182` |
-
-(Phase 3 uses a different initial state, larger masses and distances, so its checksum differs from phases 1–2.)
-
----
-
-## ⚙️ Build & Run
-
-### Prerequisites
-* **Compiler:** GCC 9.0+ or Clang 10.0+
-* **Build System:** CMake 3.10+ (3.18+ for CUDA)
-* **Libraries/Drivers:** OpenMP, an MPI implementation (OpenMPI, MPICH or MS-MPI), NVIDIA CUDA Toolkit for phase 4
-
-### 📂 Project Structure
-```text
-N-Body-Simulation-HPC/
-├── phase1_sequential/      # Baseline single-threaded implementation
-├── phase2_openmp/          # Multi-threaded OpenMP version
-├── phase3_mpi/             # Distributed-memory MPI version
-├── phase4_cuda/            # CUDA kernel, one thread per body
-├── bench/bench.sh          # Benchmark: median of 5 runs + checksum check
-├── docs/benchmarks/        # Benchmark screenshots
-└── README.md
+```powershell
+.\bench\run_all.ps1 -N 10000 -Steps 10 -Warmup 1 -Runs 5 -Threads 4 -Ranks 4
 ```
 
-### Quick Start
-Each phase is its own CMake project:
+The script builds Release binaries, runs an analytic two-body test, checks small
+workloads across all selected binaries, then writes a timestamped JSON report to
+`phase1_sequential/build/`. Use this shorter command when MS-MPI is unavailable.
+
+```powershell
+.\bench\run_all.ps1 -SkipMPI
+```
+
+For a CPU-only smoke test use `-SkipMPI -SkipCUDA -N 257 -Steps 4 -Runs 3`.
+Only selected binaries are tested. A failed build, test or comparison stops the script.
+
+## Linux quick start
+
+Install CMake 3.24+, a C++17 compiler with OpenMP, MPI development headers and
+launcher, Python 3.9+ and the CUDA Toolkit. Use a GPU visible during configuration.
+
 ```bash
-git clone https://github.com/HoangDuc1003/N-Body-Simulation-HPC.git
-cd N-Body-Simulation-HPC
-
+set -e
 for p in phase1_sequential phase2_openmp phase3_mpi; do
-    cmake -S $p -B $p/build -DCMAKE_BUILD_TYPE=Release && cmake --build $p/build
+  cmake -S "$p" -B "$p/build" -DCMAKE_BUILD_TYPE=Release
+  cmake --build "$p/build" -j
 done
-
-# Every program takes optional arguments: [NUM_BODIES] [NUM_STEPS] (default 10000 10)
-./phase1_sequential/build/nbody_sim 10000 10
-OMP_NUM_THREADS=8 ./phase2_openmp/build/nbody_sim_2 10000 10
-mpirun -np 4 ./phase3_mpi/build/nbody_mpi 10000 10
-
-# Reproduce the tables above
-bash bench/bench.sh small   # phase 1 vs phase 2, N = 10^4
-bash bench/bench.sh large   # OpenMP strong scaling, N = 10^5
-bash bench/bench.sh mpi     # phase 3, N = 10^4
+cmake -S phase4_cuda -B phase4_cuda/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=native
+cmake --build phase4_cuda/build -j
+bash bench/bench.sh all --threads 4 --ranks 4 --output fp64.json
 ```
 
-## 📧 Contact
+To run selected phases, use the Python runner directly. It always includes Sequential.
 
-- **Developer**: Hoang Duc
-- **Specialization**: Backend Architecture, Systems Engineering, & High-Performance Computing
-- **Email**: hhprolay@gmail.com
-- **Project Link**: https://github.com/HoangDuc1003/N-Body-Simulation-HPC
+```bash
+python3 bench/compare.py --phases omp cuda --n 10000 --steps 10 --runs 5 --threads 4
+python3 bench/compare.py --phases mpi --n 1025 --steps 4 --ranks 3 --runs 3
+```
+
+Use `--seq`, `--omp`, `--mpi`, `--cuda` and `--mpiexec` for custom executable paths.
+The shell presets small, large and mpi print a separate JSON document per worker
+count. The large sweep repeats a 100,000-body sequential baseline and can be slow.
+Use a single configuration with --output. Existing reports are never overwritten.
+
+## Reading a report
+
+| JSON field | Interpretation |
+| --- | --- |
+| results.PHASE.median_ms | Median wall time over all measured trials |
+| results.PHASE.iqr_ms | Q3 − Q1, using inclusive quartiles |
+| results.PHASE.interactions_per_s | N × (N − 1) × steps × 1000 / median_ms |
+| results.PHASE.speedup_vs_seq | Sequential median / phase median |
+| results.cuda.speedup_vs_cpu | Each selected CPU median / CUDA wall median |
+| results.cuda.kernel_only | CUDA event interval excluding both copies, diagnostic only |
+| trials | Per-run timings, input hash, worker count, checksum, error ratio and GPU metadata where applicable |
+
+A ratio above 1 means the denominator ran faster. The GPU wall timer starts immediately
+before uploading the initial state and ends when the result is back in host memory.
+All phases exclude process startup, initial allocation, input generation, warm-up,
+validation and file I/O. MPI starts from replicated input after the initial broadcast.
+These are simulation timings. They exclude application startup and shutdown.
+
+## Correctness and reproducibility
+
+Each trial starts a new process, runs the requested warm-up steps and restores
+the input. The runner rotates phase order, checks configuration and input fingerprint,
+and compares **every** output snapshot with the first sequential trial. Mass must
+match exactly. Each position and velocity component must be finite and satisfy
+`abs(actual - reference) <= 1e-12 + 1e-11 * abs(reference)`.
+The maximum observed error divided by that bound is recorded. Checksums must
+also repeat within each phase. A failure aborts the report. For long trajectories,
+investigate divergence before changing tolerances.
+
+Use five or more trials (minimum three). Record the Git revision, compiler versions,
+CPU, GPU, thread/rank counts, affinity, power settings and raw JSON together.
+Run on AC power, avoid oversubscription and close competing workloads.
+FP64 throughput varies by GPU. A speedup below one is a valid outcome.
+
+### Tests without CMake
+
+```bash
+g++ -O3 -std=c++17 -ffp-contract=off bench/test_reference.cpp -o /tmp/reference
+/tmp/reference
+g++ -O3 -std=c++17 -ffp-contract=off phase1_sequential/src/main.cpp -o /tmp/seq
+g++ -O3 -std=c++17 -ffp-contract=off -fopenmp phase2_openmp/src/main.cpp -o /tmp/omp
+NBODY_SEQ=/tmp/seq NBODY_OMP=/tmp/omp python3 -B bench/test_compare.py -v
+```
+
+Set NBODY_MPI and NBODY_CUDA as well to include those binaries. Tests cover
+invalid CLI arguments, warm-up reset, uneven partitions, block boundaries, invalid
+data and speedup arithmetic. Without NBODY_SEQ only the Python unit tests run.

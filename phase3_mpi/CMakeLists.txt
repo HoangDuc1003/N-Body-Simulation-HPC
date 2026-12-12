@@ -1,15 +1,11 @@
 cmake_minimum_required(VERSION 3.10)
-project(nbody_mpi_simulation)
-
-set(CMAKE_CXX_STANDARD 17)
-
-find_package(MPI REQUIRED)
-
+project(nbody_mpi LANGUAGES CXX)
 add_executable(nbody_mpi src/main.cpp)
-
+target_compile_features(nbody_mpi PRIVATE cxx_std_17)
+if(MSVC)
+    target_compile_options(nbody_mpi PRIVATE /fp:precise)
+else()
+    target_compile_options(nbody_mpi PRIVATE -ffp-contract=off)
+endif()
+find_package(MPI REQUIRED COMPONENTS CXX)
 target_link_libraries(nbody_mpi PRIVATE MPI::MPI_CXX)
-target_compile_options(nbody_mpi PRIVATE -O3)
-set(CMAKE_CXX_STANDARD_REQUIRED True)
-
-
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3")
