@@ -1,0 +1,341 @@
+{
+  "platform": "Windows-10-10.0.26200-SP0",
+  "cpu": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+  "interactions": 999900000,
+  "results": {
+    "seq": {
+      "median_ms": 3485.0116,
+      "q1_ms": 3305.8552,
+      "q3_ms": 3507.7174,
+      "iqr_ms": 201.86220000000003,
+      "interactions_per_s": 286914396.4972742,
+      "speedup_vs_seq": 1.0
+    },
+    "omp": {
+      "median_ms": 1487.0162,
+      "q1_ms": 1300.8101,
+      "q3_ms": 1487.4598,
+      "iqr_ms": 186.64970000000017,
+      "interactions_per_s": 672420381.1632987,
+      "speedup_vs_seq": 2.3436271911496322
+    },
+    "mpi": {
+      "median_ms": 1325.624399993103,
+      "q1_ms": 1250.1920000067912,
+      "q3_ms": 1349.1218999843113,
+      "iqr_ms": 98.92989997752011,
+      "interactions_per_s": 754286055.6920967,
+      "speedup_vs_seq": 2.628958549660169
+    },
+    "cuda": {
+      "median_ms": 845.199,
+      "q1_ms": 843.947,
+      "q3_ms": 845.794,
+      "iqr_ms": 1.84699999999998,
+      "interactions_per_s": 1183035001.2245638,
+      "speedup_vs_seq": 4.123303032776897,
+      "kernel_only": {
+        "median_ms": 844.3820190429688,
+        "q1_ms": 843.3882446289062,
+        "q3_ms": 845.245361328125,
+        "iqr_ms": 1.85711669921875,
+        "interactions_per_s": 1184179645.5273845
+      },
+      "speedup_vs_cpu": {
+        "seq": 4.123303032776897,
+        "omp": 1.7593681488028265,
+        "mpi": 1.5684169053596881
+      }
+    }
+  },
+  "trials": {
+    "seq": [
+      {
+        "phase": "seq",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 1,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 3713.6439,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "seq",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 1,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 3485.0116,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "seq",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 1,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 3305.8552,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "seq",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 1,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 3507.7174,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "seq",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 1,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 2963.9997,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      }
+    ],
+    "omp": [
+      {
+        "phase": "omp",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 4,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 1487.4598,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "omp",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 4,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 1487.0162,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "omp",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 4,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 1195.7623,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "omp",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 4,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 1300.8101,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "omp",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 4,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 1646.0651,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      }
+    ],
+    "mpi": [
+      {
+        "phase": "mpi",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 4,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 1325.624399993103,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "mpi",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 4,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 1349.1218999843113,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "mpi",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 4,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 1250.1920000067912,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "mpi",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 4,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 1490.9945000254083,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "mpi",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 4,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 1075.852899986785,
+        "checksum": 138060477.91292745,
+        "max_error_ratio": 0
+      }
+    ],
+    "cuda": [
+      {
+        "phase": "cuda",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 1,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 829.6362,
+        "checksum": 138060477.91292745,
+        "gpu": "NVIDIA GeForce GTX 1650",
+        "driver": 13030,
+        "runtime": 12090,
+        "kernel_ms": 829.0398559570312,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "cuda",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 1,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 845.199,
+        "checksum": 138060477.91292745,
+        "gpu": "NVIDIA GeForce GTX 1650",
+        "driver": 13030,
+        "runtime": 12090,
+        "kernel_ms": 844.3820190429688,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "cuda",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 1,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 845.794,
+        "checksum": 138060477.91292745,
+        "gpu": "NVIDIA GeForce GTX 1650",
+        "driver": 13030,
+        "runtime": 12090,
+        "kernel_ms": 845.245361328125,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "cuda",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 1,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 843.947,
+        "checksum": 138060477.91292745,
+        "gpu": "NVIDIA GeForce GTX 1650",
+        "driver": 13030,
+        "runtime": 12090,
+        "kernel_ms": 843.3882446289062,
+        "max_error_ratio": 0
+      },
+      {
+        "phase": "cuda",
+        "precision": "fp64",
+        "seed": 42,
+        "input_hash": "13703772640022362408",
+        "workers": 1,
+        "n": 10000,
+        "steps": 10,
+        "warmup": 1,
+        "wall_ms": 855.0439,
+        "checksum": 138060477.91292745,
+        "gpu": "NVIDIA GeForce GTX 1650",
+        "driver": 13030,
+        "runtime": 12090,
+        "kernel_ms": 854.5895385742188,
+        "max_error_ratio": 0
+      }
+    ]
+  }
+}

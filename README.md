@@ -4,9 +4,41 @@ One 3D gravitational solver, four execution models. The benchmark measures how l
 each implementation takes to advance **the same FP64 state** by a fixed number of
 steps. The primary GPU speedup includes host-to-device and device-to-host copies.
 
-**Results status** · The four-way benchmark still needs a run on a CUDA machine.
-The historical 0.055 s CUDA result is invalid. The earlier 4.11× OpenMP result and
-archived screenshots used a different workload. Neither is a baseline for this version.
+## FP64 benchmark on a GeForce GTX 1650
+
+For **10,000 bodies and 10 steps**, CUDA was **4.12× faster than Sequential**,
+**1.76× faster than OpenMP** and **1.57× faster than MPI** on this machine.
+Each trial evaluated 999,900,000 directed interactions after one warm-up step
+and an input reset. The table uses five trials per phase with seed 42.
+
+| Phase | Median (ms) | IQR (ms) | Million interactions/s | Speedup vs. Sequential |
+| --- | ---: | ---: | ---: | ---: |
+| Sequential | 3,485.012 | 201.862 | 286.91 | 1.00× |
+| OpenMP, 4 threads | 1,487.016 | 186.650 | 672.42 | 2.34× |
+| MPI, 4 local ranks | 1,325.624 | 98.930 | 754.29 | 2.63× |
+| CUDA, including both transfers | **845.199** | **1.847** | **1,183.04** | **4.12×** |
+
+The CUDA kernel sequence alone took 844.382 ms at the median. All speedups
+use wall time. Every final mass, position and velocity component matched the
+Sequential reference exactly across all 20 trials (`max_error_ratio = 0`).
+The analytic two-body check and all six Python tests passed.
+
+[Raw timings and validation results](docs/benchmarks/fp64-10000-10-20261212-231403.json) ·
+[Source at `5e01402`](https://github.com/HoangDuc1003/N-Body-Simulation-HPC/tree/5e01402fa8089052bc9066e48d2ad7aa23ab71fa) ·
+12 December 2026
+
+<details>
+<summary>Hardware and build settings</summary>
+
+- Intel Core i5-11400H (6 cores, 12 logical processors), 16 GiB RAM, NVIDIA GeForce GTX 1650 (4 GiB, SM 7.5), driver 610.62.
+- Windows 11 build 26200, AC power, Balanced power plan, default process affinity. Python 3.11.9 reports the Windows kernel version as `Windows-10-10.0.26200-SP0` in the JSON.
+- CMake 3.31.10, Ninja 1.13.0, x64 Release, MSVC 19.44.35230 (`/O2 /fp:precise`), MS-MPI 10.1.12498.52, CUDA 12.9.86 (`-arch=native --fmad=false`).
+- The run used the [Windows command below](#windows-quick-start). CMake's GPU detection probe also used Release (`-DCMAKE_TRY_COMPILE_CONFIGURATION=Release`).
+
+</details>
+
+Archived screenshots predate the shared FP64 workload. The old CUDA timing
+was invalid and has been excluded from this comparison.
 
 ## What changes between phases?
 
